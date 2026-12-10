@@ -68,7 +68,8 @@ public final class ContestService implements Listener {
     private State state = State.IDLE;
     private Contest contest;
     private BukkitTask ticker;
-    private long lastSlot = Long.MIN_VALUE;
+    // start time of the last interval slot that began; a slot number alone breaks when the interval changes
+    private long lastSlotStart = Long.MIN_VALUE;
     private long breakAnchor;
     private long breakIndex;
     private final Set<String> announced = new HashSet<>();
@@ -95,7 +96,17 @@ public final class ContestService implements Listener {
     public void start() {
         YamlConfiguration saved = YamlConfiguration.loadConfiguration(stateFile);
         this.breakIndex = saved.getLong("break-index", 0);
-        this.lastSlot = saved.getLong("last-slot", Long.MIN_VALUE);
+        this.lastSlotStart = saved.getLong("last-slot-start", Long.MIN_VALUE);
+        if (lastSlotStart == Long.MIN_VALUE && saved.contains("last-slot")) {
+            // written before last-slot-start existed: trust it only if it still lands near now under the
+            // current schedule, since a changed interval makes the old number mean another time
+            long start = Schedule.startOf(saved.getLong("last-slot"), settings.intervalMillis(),
+                    settings.offsetMillis(), settings.scheduleZone());
+            long now = System.currentTimeMillis();
+            if (start <= now + settings.intervalMillis() && start >= now - 2 * settings.intervalMillis()) {
+                lastSlotStart = start;
+            }
+        }
         this.breakAnchor = System.currentTimeMillis();
         this.ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
     }
@@ -119,7 +130,7 @@ public final class ContestService implements Listener {
     private void saveState() {
         YamlConfiguration saved = new YamlConfiguration();
         saved.set("break-index", breakIndex);
-        saved.set("last-slot", lastSlot);
+        saved.set("last-slot-start", lastSlotStart);
         try {
             saved.save(stateFile);
         } catch (IOException e) {
@@ -201,9 +212,13 @@ public final class ContestService implements Listener {
         return switch (settings.scheduleMode()) {
             case MANUAL -> null;
             case INTERVAL -> {
-                long slot = Schedule.nextSlot(now, settings.intervalMillis(), settings.offsetMillis(), settings.scheduleZone());
-                if (lastSlot != Long.MIN_VALUE && slot <= lastSlot) {
-                    slot = lastSlot + 1;
+                long interval = settings.intervalMillis();
+                long offset = settings.offsetMillis();
+                java.time.ZoneId zone = settings.scheduleZone();
+                long slot = Schedule.nextSlot(now, interval, offset, zone);
+                // a slot that already began (a restart during its countdown) is not run twice
+                while (lastSlotStart != Long.MIN_VALUE && Schedule.startOf(slot, interval, offset, zone) <= lastSlotStart) {
+                    slot++;
                 }
                 yield planSlot(slot);
             }
@@ -249,7 +264,7 @@ public final class ContestService implements Listener {
         contest = new Contest(planned.event(), planned.crops(), events.worldsFor(planned.event()),
                 planned.startAt(), planned.slot());
         if (settings.scheduleMode() == Settings.ScheduleMode.INTERVAL && planned.slot() != Long.MIN_VALUE) {
-            lastSlot = Math.max(lastSlot, planned.slot());
+            lastSlotStart = Math.max(lastSlotStart, planned.startAt());
             saveState();
         }
         announced.clear();

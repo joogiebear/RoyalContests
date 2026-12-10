@@ -37,6 +37,7 @@ public final class Settings extends YamlFile {
 
     public Settings(Plugin plugin) {
         super(plugin, "config.yml", true);
+        this.owner = plugin;
     }
 
     @Override
@@ -64,6 +65,9 @@ public final class Settings extends YamlFile {
      * The zone interval slots are counted in, from {@code schedule.timezone}. Unset or invalid is UTC, which
      * is how schedules worked before the setting existed.
      */
+    private final Plugin owner;
+    private String warnedZone;
+
     public java.time.ZoneId scheduleZone() {
         String raw = yaml().getString("schedule.timezone", "");
         if (raw == null || raw.isBlank()) {
@@ -72,6 +76,11 @@ public final class Settings extends YamlFile {
         try {
             return java.time.ZoneId.of(raw.trim());
         } catch (java.time.DateTimeException invalid) {
+            if (!raw.equals(warnedZone)) {
+                warnedZone = raw;
+                owner.getLogger().warning("schedule.timezone \"" + raw + "\" is not a time zone (try"
+                        + " \"Europe/London\" or \"America/Chicago\"); using UTC.");
+            }
             return java.time.ZoneOffset.UTC;
         }
     }
