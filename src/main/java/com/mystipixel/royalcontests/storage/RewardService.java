@@ -165,7 +165,8 @@ public final class RewardService {
             lang.send(player, "reward-claimed", "%bracket%", reward.bracketDisplay(),
                     "%event%", reward.eventName());
             if (outcome.failed() > 0) {
-                lang.send(player, "reward-partly-failed", "%bracket%", reward.bracketDisplay(),
+                // every command failed, though one at least existed and may have run before it threw
+                lang.send(player, outcome.failed() == outcome.commands() ? "reward-failed-lost" : "reward-partly-failed", "%bracket%", reward.bracketDisplay(),
                         "%event%", reward.eventName());
             }
             done.accept(true);
@@ -228,7 +229,8 @@ public final class RewardService {
             }
             commands++;
             String command = line.startsWith("/") ? line.substring(1) : line;
-            String where = "Reward #" + reward.id() + " (" + reward.bracket() + ", " + reward.eventName()
+            String where = "Reward #" + reward.id() + " (" + reward.bracket() + ", "
+                    + reward.eventName().replaceAll("(?i)[&\u00a7][0-9a-fk-orx]", "")
                     + ") for " + player.getName();
             try {
                 // false only when no plugin provides the command

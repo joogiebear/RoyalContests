@@ -55,7 +55,7 @@ reward-waiting: "&aYou earned %bracket%&a in &6%crop%&a! Claim it with &e/contes
 reward-claimed: "&aClaimed %bracket% &afrom %event%&a."
 # %bracket% %event%  (no plugin provides any of the reward's commands; it stays waiting in /contests)
 reward-failed: "&cThat reward couldn't be given right now. It's still waiting for you; please tell staff."
-# %bracket% %event%  (as above, but it could not be put back; staff can see it in the log)
+# %bracket% %event%  (nothing could be given and the reward stays claimed; staff can see why in the log)
 reward-failed-lost: "&cThat reward couldn't be given. Please tell staff."
 # %bracket% %event%  (some of the reward's commands failed; staff can see which in the log)
 reward-partly-failed: "&ePart of that reward couldn't be given. Please tell staff."
