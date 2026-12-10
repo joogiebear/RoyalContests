@@ -369,4 +369,16 @@ public final class Database {
             }
         });
     }
+
+    /** Put a claimed reward back, when none of its commands could run. True if it was claimed. */
+    public CompletableFuture<Boolean> unclaim(int id, UUID player) {
+        return submit("putting back a reward", c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE pending_rewards SET claimed = 0 WHERE id = ? AND uuid = ? AND claimed = 1")) {
+                ps.setInt(1, id);
+                ps.setString(2, player.toString());
+                return ps.executeUpdate() == 1;
+            }
+        });
+    }
 }

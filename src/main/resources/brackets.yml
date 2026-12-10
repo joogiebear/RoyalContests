@@ -12,6 +12,12 @@
 #               %participants% %bracket%
 # Rewards are saved with their commands filled in, so editing this file never
 # changes a reward someone has already earned.
+#
+# The commands below are examples. Point them at your own item plugin, such as
+# "ecoitems give %player% <item> <amount>". A few seconds after startup and on
+# /royalcontests reload, any command that no plugin provides is logged as a
+# warning. If none of a reward's commands can run, the claim is undone and the
+# reward stays waiting in /contests.
 
 brackets:
   diamond:
