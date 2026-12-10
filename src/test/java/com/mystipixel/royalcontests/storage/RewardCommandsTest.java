@@ -21,8 +21,13 @@ class RewardCommandsTest {
 
     @Test
     void aRewardOfOnlyMessagesNeverCountsAsNothingGiven() {
-        assertFalse(new RewardService.Outcome(0, 0, List.of("hi")).nothingGiven());
-        assertFalse(new RewardService.Outcome(3, 2, List.of()).nothingGiven());
-        assertTrue(new RewardService.Outcome(2, 2, List.of()).nothingGiven());
+        assertFalse(new RewardService.Outcome(0, 0, 0, List.of("hi")).nothingGiven());
+        assertFalse(new RewardService.Outcome(3, 2, 2, List.of()).nothingGiven());
+        assertTrue(new RewardService.Outcome(2, 2, 2, List.of()).nothingGiven());
+    }
+
+    @Test
+    void aCommandThatThrewMayHaveGivenSomethingSoTheClaimStays() {
+        assertFalse(new RewardService.Outcome(2, 2, 1, List.of()).nothingGiven());
     }
 }

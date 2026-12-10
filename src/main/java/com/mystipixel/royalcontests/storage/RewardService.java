@@ -146,12 +146,14 @@ public final class RewardService {
                 // keep it in `claiming` until the undo lands, so a second click can't slip in between
                 database.unclaim(reward.id(), player.getUniqueId()).whenComplete((undone, undoError) -> onMain(() -> {
                     claiming.remove(reward.id());
-                    if (undoError != null || !Boolean.TRUE.equals(undone)) {
+                    cache.invalidate(player.getUniqueId());
+                    boolean putBack = undoError == null && Boolean.TRUE.equals(undone);
+                    if (!putBack) {
                         plugin.getLogger().warning("Reward #" + reward.id() + " of " + player.getName()
                                 + " could not be put back after its commands failed; it stays claimed.");
                     }
-                    lang.send(player, "reward-failed", "%bracket%", reward.bracketDisplay(),
-                            "%event%", reward.eventName());
+                    lang.send(player, putBack ? "reward-failed" : "reward-failed-lost",
+                            "%bracket%", reward.bracketDisplay(), "%event%", reward.eventName());
                     done.accept(false);
                 }));
                 return;
@@ -192,11 +194,15 @@ public final class RewardService {
     }
 
     /** What running a reward's actions did: commands that failed, and the messages still to send. */
-    record Outcome(int commands, int failed, List<String> messages) {
+    record Outcome(int commands, int failed, int unknown, List<String> messages) {
 
-        /** Every command failed, so the player got nothing; a reward made of messages alone never fails. */
+        /**
+         * No command of the reward exists, so nothing ran and the player got nothing. A command that
+         * exists but threw may have given something first, so it never counts here; nor does a reward
+         * made of messages alone.
+         */
         boolean nothingGiven() {
-            return commands > 0 && failed == commands;
+            return commands > 0 && unknown == commands;
         }
 
         void sendMessages(Player player) {
@@ -209,6 +215,7 @@ public final class RewardService {
     private Outcome run(Player player, PendingReward reward) {
         int commands = 0;
         int failed = 0;
+        int unknown = 0;
         List<String> messages = new ArrayList<>();
         for (String action : reward.actions()) {
             String line = action.replace("%player%", player.getName());
@@ -221,19 +228,21 @@ public final class RewardService {
             }
             commands++;
             String command = line.startsWith("/") ? line.substring(1) : line;
-            boolean ran;
+            String where = "Reward #" + reward.id() + " (" + reward.bracket() + ", " + reward.eventName()
+                    + ") for " + player.getName();
             try {
-                ran = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+                // false only when no plugin provides the command
+                if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+                    failed++;
+                    unknown++;
+                    plugin.getLogger().warning(where + ": unknown command: " + command);
+                }
             } catch (RuntimeException error) {
-                ran = false;
-            }
-            if (!ran) {
                 failed++;
-                plugin.getLogger().warning("Reward #" + reward.id() + " (" + reward.bracket() + ", "
-                        + reward.eventName() + ") for " + player.getName() + ": command failed: " + command);
+                plugin.getLogger().log(java.util.logging.Level.WARNING, where + ": command failed: " + command, error);
             }
         }
-        return new Outcome(commands, failed, messages);
+        return new Outcome(commands, failed, unknown, messages);
     }
 
     /**

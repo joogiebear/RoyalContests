@@ -53,8 +53,10 @@ display-playing: "&6%crop%&f: &e%score% &8| &f#%position%/%participants% %bracke
 reward-waiting: "&aYou earned %bracket%&a in &6%crop%&a! Claim it with &e/contests&a."
 # %bracket% %event%
 reward-claimed: "&aClaimed %bracket% &afrom %event%&a."
-# %bracket% %event%  (none of the reward's commands ran; it stays waiting in /contests)
+# %bracket% %event%  (no plugin provides any of the reward's commands; it stays waiting in /contests)
 reward-failed: "&cThat reward couldn't be given right now. It's still waiting for you; please tell staff."
+# %bracket% %event%  (as above, but it could not be put back; staff can see it in the log)
+reward-failed-lost: "&cThat reward couldn't be given. Please tell staff."
 # %bracket% %event%  (some of the reward's commands failed; staff can see which in the log)
 reward-partly-failed: "&ePart of that reward couldn't be given. Please tell staff."
 # %count%
