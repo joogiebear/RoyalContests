@@ -44,6 +44,7 @@ public final class BracketTable {
                     b.getString("display-name", id),
                     b.getDouble("top-percent", 0),
                     b.getInt("top-positions", 0),
+                    Math.max(0, b.getInt("min-participants", 0)),
                     b.getStringList("commands"),
                     b.getStringList("messages")));
         }

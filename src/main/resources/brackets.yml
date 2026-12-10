@@ -6,6 +6,10 @@
 #    top-positions : in the top N places. This keeps small contests fair:
 #                    with 5 players nobody is "top 2%", but 1st is still 1st.
 #
+# min-participants : optional. The bracket is only handed out when the crop has
+#                    at least this many ranked players, so 1st of 2 doesn't win
+#                    the top prize.
+#
 # commands : console commands run when the reward is CLAIMED
 # messages : lines sent to the player when they claim it
 # Placeholders: %player% %uuid% %crop% (id) %crop_name% %score% %position%
@@ -26,6 +30,7 @@ brackets:
     display-name: "&b&lDIAMOND"
     top-percent: 2
     top-positions: 1
+    min-participants: 10
     commands:
       - "eco give %player% gold_medal 1"
       - "eco give %player% silver_medal 1"
@@ -38,6 +43,7 @@ brackets:
     display-name: "&3&lPLATINUM"
     top-percent: 5
     top-positions: 2
+    min-participants: 5
     commands:
       - "eco give %player% gold_medal 1"
       - "eco give %player% bronze_medal 1"
@@ -50,6 +56,7 @@ brackets:
     display-name: "&6&lGOLD"
     top-percent: 10
     top-positions: 3
+    min-participants: 3
     commands:
       - "eco give %player% gold_medal 1"
       - "eco give %player% jacobs_ticket 25"

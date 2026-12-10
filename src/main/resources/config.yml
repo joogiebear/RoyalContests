@@ -13,6 +13,10 @@ schedule:
   # Shift from the top of the hour: 15m starts contests at :15.
   offset: 0m
   break: 40m
+  # Time zone for interval mode, such as "America/Chicago". Matters for intervals of a
+  # day or more: with interval 1d and offset 18h, contests start at 18:00 local time
+  # all year. Empty means UTC.
+  timezone: ""
   # sequential: events.yml rotation in order. random: weighted by each event's `weight`.
   selection: sequential
   # Announce an upcoming contest this long before it starts.
@@ -40,6 +44,9 @@ contest:
   disable-bone-meal: false
   # Leaders announced per crop when a contest ends.
   broadcast-top: 3
+  # true: contest announcements and sounds only reach players standing in a contest
+  # world. false: everyone online sees them.
+  announce-only-in-contest-worlds: false
 
 # Every mode only counts fully grown crops, never player-placed blocks, only in
 # contest worlds, only for the contest's crops.
