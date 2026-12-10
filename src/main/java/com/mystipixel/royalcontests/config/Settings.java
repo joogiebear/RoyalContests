@@ -60,6 +60,22 @@ public final class Settings extends YamlFile {
     }
 
     /** The wait after a contest ends before the next one's countdown (break mode). */
+    /**
+     * The zone interval slots are counted in, from {@code schedule.timezone}. Unset or invalid is UTC, which
+     * is how schedules worked before the setting existed.
+     */
+    public java.time.ZoneId scheduleZone() {
+        String raw = yaml().getString("schedule.timezone", "");
+        if (raw == null || raw.isBlank()) {
+            return java.time.ZoneOffset.UTC;
+        }
+        try {
+            return java.time.ZoneId.of(raw.trim());
+        } catch (java.time.DateTimeException invalid) {
+            return java.time.ZoneOffset.UTC;
+        }
+    }
+
     public long breakMillis() {
         return Math.max(0L, duration("schedule.break", 2_400_000L));
     }
@@ -113,6 +129,11 @@ public final class Settings extends YamlFile {
     }
 
     /** How many of each crop's leaders are announced when a contest ends. */
+    /** Contest announcements and sounds only reach players standing in one of the contest's worlds. */
+    public boolean announceOnlyInContestWorlds() {
+        return yaml().getBoolean("contest.announce-only-in-contest-worlds", false);
+    }
+
     public int broadcastTop() {
         return Math.max(0, yaml().getInt("contest.broadcast-top", 3));
     }

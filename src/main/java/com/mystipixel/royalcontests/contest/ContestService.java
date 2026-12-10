@@ -148,7 +148,7 @@ public final class ContestService implements Listener {
         long left = next.startAt() - now;
         for (long before : settings.announceBefore()) {
             if (left <= before && left > before - 2_000L && announced.add("up:" + next.slot() + ":" + before)) {
-                lang.broadcast("contest-upcoming", "%event%", next.event().displayName(),
+                lang.broadcast("contest-upcoming", audience(next.event()), "%event%", next.event().displayName(),
                         "%crops%", cropNames(next.crops()), "%time%", Durations.format(left));
             }
         }
@@ -165,10 +165,12 @@ public final class ContestService implements Listener {
         }
         for (long at : settings.countdownAnnouncements()) {
             if (left <= at && left > at - 1_500L && announced.add("cd:" + at)) {
-                lang.broadcast("contest-countdown", "%event%", contest.event().displayName(),
+                lang.broadcast("contest-countdown", audience(contest.event()), "%event%", contest.event().displayName(),
                         "%crops%", cropNames(contest.crops()), "%time%", Durations.format(left));
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    settings.playSound(player, "countdown");
+                    if (audience(contest.event()).test(player)) {
+                        settings.playSound(player, "countdown");
+                    }
                 }
             }
         }
@@ -199,7 +201,7 @@ public final class ContestService implements Listener {
         return switch (settings.scheduleMode()) {
             case MANUAL -> null;
             case INTERVAL -> {
-                long slot = Schedule.nextSlot(now, settings.intervalMillis(), settings.offsetMillis());
+                long slot = Schedule.nextSlot(now, settings.intervalMillis(), settings.offsetMillis(), settings.scheduleZone());
                 if (lastSlot != Long.MIN_VALUE && slot <= lastSlot) {
                     slot = lastSlot + 1;
                 }
@@ -216,7 +218,7 @@ public final class ContestService implements Listener {
     private Planned planSlot(long slot) {
         ContestEvent event = events.forSlot(slot, settings.selection());
         return new Planned(event, events.cropsFor(event, slot),
-                Schedule.startOf(slot, settings.intervalMillis(), settings.offsetMillis()), slot);
+                Schedule.startOf(slot, settings.intervalMillis(), settings.offsetMillis(), settings.scheduleZone()), slot);
     }
 
     /** The next {@code count} scheduled contests, for the calendar. */
@@ -257,7 +259,7 @@ public final class ContestService implements Listener {
             run();
             return;
         }
-        lang.broadcast("contest-countdown", "%event%", planned.event().displayName(),
+        lang.broadcast("contest-countdown", audience(planned.event()), "%event%", planned.event().displayName(),
                 "%crops%", cropNames(planned.crops()), "%time%", Durations.format(left));
     }
 
@@ -288,10 +290,12 @@ public final class ContestService implements Listener {
 
     private void run() {
         state = State.RUNNING;
-        lang.broadcast("contest-started", "%event%", contest.event().displayName(),
+        lang.broadcast("contest-started", audience(contest.event()), "%event%", contest.event().displayName(),
                 "%crops%", cropNames(contest.crops()), "%time%", Durations.format(contest.event().durationMillis()));
         for (Player player : Bukkit.getOnlinePlayers()) {
-            settings.playSound(player, "start");
+            if (audience(contest.event()).test(player)) {
+                settings.playSound(player, "start");
+            }
         }
     }
 
@@ -331,13 +335,13 @@ public final class ContestService implements Listener {
             return;
         }
         if (!payOut || !wasRunning) {
-            lang.broadcast("contest-cancelled", "%event%", ended.event().displayName());
+            lang.broadcast("contest-cancelled", audience(ended.event()), "%event%", ended.event().displayName());
             return;
         }
         if (settings.scoring() == Settings.Scoring.PLACEHOLDER && !shuttingDown) {
             pollPlaceholders(ended);
         }
-        lang.broadcast("contest-ended", "%event%", ended.event().displayName());
+        lang.broadcast("contest-ended", audience(ended.event()), "%event%", ended.event().displayName());
         long finishedAt = System.currentTimeMillis();
         int minimum = settings.minimumScore();
         List<RewardService.Placing> placings = new ArrayList<>();
@@ -349,14 +353,14 @@ public final class ContestService implements Listener {
                 continue;
             }
             List<Ranking.Placed<Participant>> placed = Ranking.rank(entries, Participant::score, minimum, brackets.all());
-            lang.broadcastPlain("results-crop", "%crop%", cropName,
+            lang.broadcastPlain("results-crop", audience(ended.event()), "%crop%", cropName,
                     "%participants%", String.valueOf(entries.size()));
             int shown = 0;
             for (Ranking.Placed<Participant> p : placed) {
                 if (shown++ >= settings.broadcastTop()) {
                     break;
                 }
-                lang.broadcastPlain("results-line", "%position%", String.valueOf(p.position()),
+                lang.broadcastPlain("results-line", audience(ended.event()), "%position%", String.valueOf(p.position()),
                         "%player%", p.entry().name(), "%score%", String.valueOf(p.score()),
                         "%bracket%", bracketName(p.bracket()), "%crop%", cropName);
             }
@@ -515,6 +519,15 @@ public final class ContestService implements Listener {
                         ? lang.raw("bracket-below-minimum", "%minimum%", String.valueOf(settings.minimumScore()))
                         : bracketName(placed.bracket()),
                 "%time%", Durations.format(left));
+    }
+
+    // contest.announce-to: everyone, or only players standing in one of the event's worlds
+    private java.util.function.Predicate<Player> audience(ContestEvent event) {
+        if (!settings.announceOnlyInContestWorlds()) {
+            return player -> true;
+        }
+        List<String> worlds = events.worldsFor(event);
+        return player -> Settings.worldMatches(player.getWorld().getName(), worlds);
     }
 
     private String bracketName(Bracket bracket) {

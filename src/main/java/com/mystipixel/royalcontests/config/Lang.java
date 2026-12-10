@@ -3,6 +3,8 @@ package com.mystipixel.royalcontests.config;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+
+import java.util.function.Predicate;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -38,13 +40,20 @@ public final class Lang extends YamlFile {
     }
 
     public void broadcast(String key, String... placeholders) {
+        broadcast(key, player -> true, placeholders);
+    }
+
+    /** With the prefix, to the online players {@code to} accepts, and to the console. */
+    public void broadcast(String key, Predicate<Player> to, String... placeholders) {
         String text = raw(key, placeholders);
         if (text.isEmpty()) {
             return;
         }
         var line = Text.color(prefix() + text);
         for (Player player : Bukkit.getOnlinePlayers()) {
-            player.sendMessage(line);
+            if (to.test(player)) {
+                player.sendMessage(line);
+            }
         }
         Bukkit.getConsoleSender().sendMessage(line);
     }
@@ -55,13 +64,20 @@ public final class Lang extends YamlFile {
     }
 
     public void broadcastPlain(String key, String... placeholders) {
+        broadcastPlain(key, player -> true, placeholders);
+    }
+
+    /** Without the prefix, to the online players {@code to} accepts. */
+    public void broadcastPlain(String key, Predicate<Player> to, String... placeholders) {
         String text = raw(key, placeholders);
         if (text.isEmpty()) {
             return;
         }
         var line = Text.color(text);
         for (Player player : Bukkit.getOnlinePlayers()) {
-            player.sendMessage(line);
+            if (to.test(player)) {
+                player.sendMessage(line);
+            }
         }
     }
 }

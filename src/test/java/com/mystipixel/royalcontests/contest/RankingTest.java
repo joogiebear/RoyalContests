@@ -50,4 +50,13 @@ class RankingTest {
         assertEquals(BRONZE, Ranking.bracketFor(60, 100, LADDER));
         assertNull(Ranking.bracketFor(61, 100, LADDER));
     }
+
+    @Test
+    void aBracketWithAMinimumNeedsThatManyRankedPlayers() {
+        Bracket top = new Bracket("diamond", "D", 2, 1, 5, List.of(), List.of());
+        Bracket rest = new Bracket("bronze", "B", 100, 0, List.of(), List.of());
+        List<Bracket> ladder = List.of(top, rest);
+        assertEquals(rest, Ranking.bracketFor(1, 2, ladder), "1st of 2 doesn't reach a 5-player bracket");
+        assertEquals(top, Ranking.bracketFor(1, 5, ladder));
+    }
 }

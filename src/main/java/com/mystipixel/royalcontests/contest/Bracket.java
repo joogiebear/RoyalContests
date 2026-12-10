@@ -9,13 +9,23 @@ import java.util.List;
  * players, <em>or</em> in its top {@code topPositions} places. The positions rule is what makes small
  * contests fair: with five players, "top 2%" is nobody, but "top 1 position" is still the winner.
  *
+ * @param minParticipants ranked players the crop needs before this bracket can be reached; 0 is no minimum
  * @param commands console commands run when the reward is claimed
  * @param messages lines sent to the player when they claim it
  */
 public record Bracket(String id, String displayName, double topPercent, int topPositions,
-                      List<String> commands, List<String> messages) {
+                      int minParticipants, List<String> commands, List<String> messages) {
+
+    public Bracket(String id, String displayName, double topPercent, int topPositions,
+                   List<String> commands, List<String> messages) {
+        this(id, displayName, topPercent, topPositions, 0, commands, messages);
+    }
 
     public boolean reachedBy(int position, int total) {
+        // a two-player contest would otherwise hand out the top brackets to everyone in it
+        if (minParticipants > 0 && total < minParticipants) {
+            return false;
+        }
         if (topPositions > 0 && position <= topPositions) {
             return true;
         }
