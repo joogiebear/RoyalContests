@@ -58,7 +58,12 @@ public final class AdminCommand implements TabExecutor {
             case "calendar" -> calendar(sender);
             case "reload" -> {
                 reload.run();
-                lang.send(sender, "admin-reloaded");
+                java.util.List<String> broken = com.mystipixel.royalcontests.config.YamlFile.broken();
+                if (broken.isEmpty()) {
+                    lang.send(sender, "admin-reloaded");
+                } else {
+                    lang.send(sender, "admin-reload-failed", "%files%", String.join(", ", broken));
+                }
             }
             default -> lang.sendPlain(sender, "admin-help");
         }
