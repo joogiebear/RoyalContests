@@ -78,7 +78,7 @@ admin-nothing-running: "&cNo contest is counting down or running."
 admin-reloaded: "&aReloaded. A running contest keeps its settings until it ends."
 # %files%  (files with a YAML error; each keeps its last good copy, or the shipped copy if it was
 # already broken at startup. The console shows the line.)
-admin-reload-failed: "&c%files% could not be read and were not reloaded; the console shows the line and which copy is in use. The rest reloaded."
+admin-reload-failed: "&cNot reloaded, could not be read: %files%. The console shows the line and which copy is in use. The rest reloaded."
 admin-status-manual: "&7No contest scheduled (manual mode, or no events)."
 # %event% %crops% %time%
 admin-status-idle: "&fNext: %event% &fin &6%time% &7(%crops%&7)"
