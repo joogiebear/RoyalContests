@@ -48,6 +48,7 @@ public final class RoyalContests extends JavaPlugin {
     private HarvestListener harvests;
     private RegenZones regenZones;
     private Menus menus;
+    private RewardService rewards;
 
     @Override
     public void onEnable() {
@@ -69,7 +70,7 @@ public final class RoyalContests extends JavaPlugin {
         }
 
         this.cache = new StatsCache(this, settings, crops);
-        RewardService rewards = new RewardService(this, database, settings, lang, brackets, cache);
+        this.rewards = new RewardService(this, database, settings, lang, brackets, cache);
         ContestDisplay display = new ContestDisplay(settings, lang);
         this.contests = new ContestService(this, settings, lang, crops, events, brackets, rewards, display);
         PlacedBlocks placed = new PlacedBlocks(this, crops);
@@ -98,6 +99,8 @@ public final class RoyalContests extends JavaPlugin {
         }
 
         cache.start(database);
+        // a few seconds after startup, once late plugins have registered their commands
+        getServer().getScheduler().runTaskLater(this, rewards::checkCommands, 100L);
         contests.start();
         getServer().getScheduler().runTaskTimer(this, harvests::clearStale, 20L, 20L);
         getLogger().info("Ready: " + crops.all().size() + " crops, " + events.all().size() + " events, "
@@ -126,6 +129,7 @@ public final class RoyalContests extends JavaPlugin {
         menus.reload();
         cache.restartRefresh();
         regenZones.hook(getServer().getPluginManager());
+        rewards.checkCommands();
     }
 
     @Override
