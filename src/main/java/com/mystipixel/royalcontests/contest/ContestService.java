@@ -107,6 +107,10 @@ public final class ContestService implements Listener {
                 lastSlotStart = start;
             }
         }
+        // a slot whose countdown a restart cut short hasn't started yet: let it run, with what is left
+        if (lastSlotStart != Long.MIN_VALUE && lastSlotStart > System.currentTimeMillis()) {
+            lastSlotStart = Long.MIN_VALUE;
+        }
         this.breakAnchor = System.currentTimeMillis();
         this.ticker = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
     }
