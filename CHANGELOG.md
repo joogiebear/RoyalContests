@@ -1,3 +1,16 @@
+## 2026.50.0 - 2026-12-10
+
+### Fixes
+- keep top brackets for contests big enough, and add a schedule time zone (#13) (`2992bbf`)
+- keep the last good config when a file has a YAML error on reload (#12) (`a04a20c`)
+- undo a reward claim when none of its commands can run (#11) (`7002dc3`)
+- forget refusal notices on quit and name leaders on the server thread (`2628570`)
+- parse entry requirements once and reuse a failed check for a few seconds (`83927db`)
+- record a finished contest in one transaction and open SQLite in WAL mode (`6ffedfc`)
+- index the leaderboard query (`8c4a88a`)
+- remember which worlds a contest counts in instead of compiling regexes (`95a3b7a`)
+- read a chunk's placed-crop marks once per break, and skip untracked growth (`3ff0198`)
+
 ## 2026.41.1 - 2026-10-11
 
 ### Features
